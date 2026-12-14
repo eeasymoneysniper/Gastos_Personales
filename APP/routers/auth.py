@@ -13,8 +13,7 @@ router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
 CLAVE = os.getenv("CLAVE")
 ALGORITMO = os.getenv("ALGORITMO", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
-
+ACCESS_TOKEN_EXPIRE_MINUTES = 20
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 def crear_token(data: dict) -> str:

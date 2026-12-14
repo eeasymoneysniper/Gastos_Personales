@@ -32,3 +32,16 @@ class GastoResponse(BaseModel):
     descripcion: str | None = None
     fecha : datetime 
     categoria_id: int
+
+
+
+class CategoriaResponse(BaseModel):
+    categoria_id: int
+    nombre: str
+    
+class CategoriaUpdate(BaseModel):
+    nombre: str | None = None
+    
+class CategoriaCreate(BaseModel):
+    nombre: str
+    
