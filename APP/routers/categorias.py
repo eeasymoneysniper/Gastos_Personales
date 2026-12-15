@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from APP.database import get_db
 from APP.modelos.categoria import Categoria
 from APP.modelos.usuarios import Usuario
-from APP.schemas import CategoriaCreate, CategoriaResponse
+from APP.schemas import CategoriaCreate, CategoriaResponse,CategoriaUpdate
 from APP.routers.auth import get_current_user
 
 
@@ -29,3 +29,24 @@ async def obtener_categoria(categoria_id: int, db: Annotated[Session, Depends(ge
     if not categoria:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Categoria no encontrada")
     return categoria
+
+
+@router.put("/categorias/{categoria_id}", response_model=CategoriaResponse, status_code=status.HTTP_200_OK)
+async def actualizar_categoria(categoria_id: int, categoria: CategoriaUpdate, db: Annotated[Session, Depends(get_db)], current_user: Annotated[Usuario, Depends(get_current_user)]):
+    categoria_existente = db.query(Categoria).filter(Categoria.categoria_id == categoria_id,Categoria.usuario_id == current_user.usuario_id).first()
+    if not categoria_existente:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Categoria no encontrada")
+    if categoria.nombre is not None:
+        categoria_existente.nombre = categoria.nombre
+    db.commit()
+    db.refresh(categoria_existente)
+    return categoria_existente
+
+
+@router.delete("/categorias/{categoria_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def eliminar_categoria(categoria_id: int, db: Annotated[Session, Depends(get_db)], current_user: Annotated[Usuario, Depends(get_current_user)]):
+    categoria = db.query(Categoria).filter(Categoria.categoria_id == categoria_id,Categoria.usuario_id == current_user.usuario_id).first()
+    if not categoria:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Categoria no encontrada")
+    db.delete(categoria)
+    db.commit()

@@ -44,4 +44,6 @@ class CategoriaUpdate(BaseModel):
     
 class CategoriaCreate(BaseModel):
     nombre: str
-    
+        
+class CategoriaUpdate(BaseModel):
+    nombre: str | None = None
