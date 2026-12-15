@@ -10,4 +10,5 @@ class Gasto(Base):
     monto = Column(Numeric(10, 2), nullable=False)
     descripcion = Column(String(100), nullable=True)
     fecha = Column(DateTime, nullable=False, server_default=func.now())
-    categoria_id = Column(Integer,ForeignKey("categoria.categoria_id", ondelete="SET NULL"), nullable=True)
+    categoria_id = Column(Integer,ForeignKey("categoria.categoria_id", ondelete="RESTRICT"), nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuario.usuario_id", ondelete="CASCADE"), nullable=False)

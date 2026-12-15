@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime
 
 class UsuarioCreate(BaseModel):
@@ -47,3 +47,20 @@ class CategoriaCreate(BaseModel):
         
 class CategoriaUpdate(BaseModel):
     nombre: str | None = None
+
+
+class GastoCreate(BaseModel):
+    monto: float = Field(ge=0)
+    descripcion: str | None = None
+    categoria_id: int
+    
+class GastoResponse(BaseModel):
+    gasto_id: int
+    monto: float
+    descripcion: str | None = None
+    categoria_id: int 
+    
+class GastoUpdate(BaseModel):
+    monto:  float | None = Field(default=None, ge=0)
+    descripcion: str | None = None
+    
