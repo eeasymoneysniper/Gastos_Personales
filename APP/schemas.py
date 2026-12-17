@@ -1,66 +1,53 @@
-from pydantic import BaseModel, Field
 from datetime import datetime
 
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
 class UsuarioCreate(BaseModel):
-    nombre: str
-    dni: str
-    email: str
-    contraseña: str
+    nombre: str = Field(min_length=1, max_length=100)
+    dni: str = Field(min_length=1, max_length=20)
+    email: EmailStr = Field(max_length=150)
+    contraseña: str = Field(min_length=8, max_length=128)
 
 
 class UsuarioResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     usuario_id: int
     nombre: str
 
 
 class CategoriaCreate(BaseModel):
-    nombre: str
+    nombre: str = Field(min_length=1, max_length=100)
+
+
+class CategoriaUpdate(BaseModel):
+    nombre: str | None = Field(default=None, min_length=1, max_length=100)
 
 
 class CategoriaResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    categoria_id: int
     nombre: str
 
 
 class GastoCreate(BaseModel):
-    monto: float
-    descripcion: str | None = None
-    categoria_id: int 
+    monto: float = Field(ge=0, lt=100_000_000, allow_inf_nan=False)
+    descripcion: str | None = Field(default=None, max_length=100)
+    categoria_id: int
+
+
+class GastoUpdate(BaseModel):
+    monto: float | None = Field(default=None, ge=0, lt=100_000_000, allow_inf_nan=False)
+    descripcion: str | None = Field(default=None, max_length=100)
 
 
 class GastoResponse(BaseModel):
-    monto: float
-    descripcion: str | None = None
-    fecha : datetime 
-    categoria_id: int
+    model_config = ConfigDict(from_attributes=True)
 
-
-
-class CategoriaResponse(BaseModel):
-    categoria_id: int
-    nombre: str
-    
-class CategoriaUpdate(BaseModel):
-    nombre: str | None = None
-    
-class CategoriaCreate(BaseModel):
-    nombre: str
-        
-class CategoriaUpdate(BaseModel):
-    nombre: str | None = None
-
-
-class GastoCreate(BaseModel):
-    monto: float = Field(ge=0)
-    descripcion: str | None = None
-    categoria_id: int
-    
-class GastoResponse(BaseModel):
     gasto_id: int
     monto: float
     descripcion: str | None = None
-    categoria_id: int 
-    
-class GastoUpdate(BaseModel):
-    monto:  float | None = Field(default=None, ge=0)
-    descripcion: str | None = None
-    
+    fecha: datetime
+    categoria_id: int

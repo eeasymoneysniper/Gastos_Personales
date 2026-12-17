@@ -3,14 +3,15 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from APP.database import get_db
 from APP.modelos.usuarios import Usuario
+from APP.routers.auth import get_current_user
 from APP.schemas import UsuarioCreate, UsuarioResponse
 from APP.hash import get_password_hashed
 
 router = APIRouter()
 
-@router.get("/usuarios",response_model=list[UsuarioResponse],status_code=status.HTTP_200_OK)
-async def obtener_usuarios(db : Annotated[Session,Depends(get_db)],skip = 0,limit = 5):
-    return db.query(Usuario).offset(skip).limit(limit).all()
+@router.get("/usuarios/me", response_model=UsuarioResponse, status_code=status.HTTP_200_OK)
+async def obtener_mi_usuario(current_user: Annotated[Usuario, Depends(get_current_user)]):
+    return current_user
 
 @router.post("/usuarios", response_model=UsuarioResponse, status_code=status.HTTP_201_CREATED)
 async def crear_usuario(usuario: UsuarioCreate, db: Annotated[Session, Depends(get_db)]):

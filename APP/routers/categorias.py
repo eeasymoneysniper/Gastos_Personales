@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from APP.database import get_db
 from APP.modelos.categoria import Categoria
 from APP.modelos.usuarios import Usuario
+from APP.modelos.gasto import Gasto
 from APP.schemas import CategoriaCreate, CategoriaResponse,CategoriaUpdate
 from APP.routers.auth import get_current_user
 
@@ -48,5 +49,9 @@ async def eliminar_categoria(categoria_id: int, db: Annotated[Session, Depends(g
     categoria = db.query(Categoria).filter(Categoria.categoria_id == categoria_id,Categoria.usuario_id == current_user.usuario_id).first()
     if not categoria:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Categoria no encontrada")
+    
+    tiene_gastos = db.query(Gasto).filter(Gasto.categoria_id == categoria_id).first()
+    if tiene_gastos:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="No se puede eliminar una categoria que tiene gastos asociados")
     db.delete(categoria)
     db.commit()

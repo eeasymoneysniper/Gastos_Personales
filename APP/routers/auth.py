@@ -13,7 +13,7 @@ router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
 CLAVE = os.getenv("CLAVE")
 ALGORITMO = os.getenv("ALGORITMO", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = 20
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 30))
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 def crear_token(data: dict) -> str:
@@ -33,7 +33,7 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db: Annotate
         if user_id is None:
             raise exception
         usuario_id = int(user_id)
-    except (jwt, TypeError, ValueError):
+    except (jwt.PyJWTError, TypeError, ValueError):
         raise exception
     usuario = db.query(Usuario).filter(Usuario.usuario_id == usuario_id).first()
     if usuario is None:
