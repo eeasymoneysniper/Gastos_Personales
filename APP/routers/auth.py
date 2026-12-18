@@ -2,12 +2,15 @@ import os
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status,Request
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from APP.database import get_db
 from APP.modelos.usuarios import Usuario
 from APP.hash import verify
+from APP.limiter import limiter
+
+
 
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
@@ -41,7 +44,8 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db: Annotate
     return usuario
 
 @router.post("/login")
-def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: Annotated[Session, Depends(get_db)]):
+@limiter.limit("5/minute")
+def login(request : Request, form: Annotated[OAuth2PasswordRequestForm, Depends()], db: Annotated[Session, Depends(get_db)]):
     usuario = db.query(Usuario).filter(Usuario.dni == form.username.strip()).first()
     if usuario is None or not verify(form.password, usuario.contraseña_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciales inválidas")

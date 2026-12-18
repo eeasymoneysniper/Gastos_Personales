@@ -7,3 +7,5 @@ PyJWT
 alembic
 python-multipart
 pwdlib[argon2]
+slowapi
+pydantic[email]
