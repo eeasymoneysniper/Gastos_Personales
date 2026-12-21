@@ -1,6 +1,7 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError,SQLAlchemyError
 from APP.database import get_db
 from APP.modelos.categoria import Categoria
 from APP.modelos.usuarios import Usuario
@@ -19,9 +20,20 @@ async def categorias(db: Annotated[Session, Depends(get_db)],current_user: Annot
 @router.post("/categorias", response_model=CategoriaResponse, status_code=status.HTTP_201_CREATED)
 async def crear_categoria(categoria: CategoriaCreate, db: Annotated[Session, Depends(get_db)], current_user: Annotated[Usuario, Depends(get_current_user)]):
     nueva_categoria = Categoria(nombre=categoria.nombre,usuario_id=current_user.usuario_id)
-    db.add(nueva_categoria)
-    db.commit()
-    db.refresh(nueva_categoria)
+    
+    try:
+        db.add(nueva_categoria)
+        db.commit()
+        db.refresh(nueva_categoria)
+        
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ya existe una categoria con ese nombre")
+    
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Error al crear la categoria")
+
     return nueva_categoria
 
 @router.get("/categorias/{categoria_id}", response_model=CategoriaResponse, status_code=status.HTTP_200_OK)
