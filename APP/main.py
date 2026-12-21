@@ -14,3 +14,7 @@ app.include_router(auth.router)
 app.include_router(usuarios.router)
 app.include_router(categorias.router)
 app.include_router(gastos.router)
+
+
+from fastapi.staticfiles import StaticFiles
+app.mount("/app", StaticFiles(directory="frontend", html=True), name="frontend")

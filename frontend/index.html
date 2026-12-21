@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis gastos</title>
+<style>
+  :root {
+    --fondo: #e9eef1;
+    --papel: #ffffff;
+    --tinta: #14232b;
+    --suave: #5a6b75;
+    --linea: #cfd9df;
+    --acento: #0d6b5c;
+    --acento-txt: #ffffff;
+    --barra: #0d6b5c;
+    --error: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #0e1619; --papel: #162126; --tinta: #e4edf0; --suave: #8fa2ab;
+      --linea: #263941; --acento: #4fc3ad; --acento-txt: #08201b; --barra: #4fc3ad; --error: #f2877f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  [hidden] { display: none !important; }
+  .num { font-variant-numeric: tabular-nums; }
+  h1, h2 { margin: 0; letter-spacing: -0.01em; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.1rem; margin-bottom: 12px; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border-radius: 8px; border: 1px solid var(--linea); background: var(--papel); padding: 8px 14px; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  button.primario { background: var(--acento); color: var(--acento-txt); border-color: transparent; font-weight: 600; }
+  button.texto { border: 0; background: none; color: var(--suave); padding: 4px 8px; }
+  button.texto:hover { color: var(--tinta); }
+  button.texto.peligro:hover { color: var(--error); }
+  input, select { width: 100%; padding: 10px 12px; background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; }
+  label { display: block; font-size: .9rem; color: var(--suave); margin-bottom: 4px; }
+  .campo { margin-bottom: 14px; }
+  .tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; padding: 20px; }
+
+  /* acceso */
+  #acceso { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+  #acceso .tarjeta { width: 100%; max-width: 400px; }
+  #acceso h1 { margin-bottom: 4px; }
+  .sub { color: var(--suave); margin: 0 0 20px; }
+  .cambiar { margin-top: 14px; text-align: center; }
+  .cambiar button { background: none; border: 0; color: var(--acento); text-decoration: underline; padding: 0; }
+  .msg { min-height: 1.4em; margin: 0 0 10px; font-size: .92rem; color: var(--suave); }
+  .msg.error { color: var(--error); }
+
+  /* app */
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 16px 24px; background: var(--papel); border-bottom: 1px solid var(--linea); }
+  header span { color: var(--suave); margin-right: 12px; }
+  .contenedor { max-width: 1000px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 20px; }
+  .resumen { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; }
+  .total { font-size: 2.4rem; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+  .total-sub { color: var(--suave); margin: 0 0 16px; }
+  .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .barra-fila { margin-bottom: 10px; }
+  .barra-fila .txt { display: flex; justify-content: space-between; font-size: .92rem; margin-bottom: 3px; }
+  .pista { height: 8px; background: var(--fondo); border-radius: 4px; overflow: hidden; }
+  .pista i { display: block; height: 100%; background: var(--barra); border-radius: 4px; }
+  .principal { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; }
+  .fila-form { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+  ul.lista { list-style: none; margin: 0; padding: 0; }
+  ul.lista li { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--linea); }
+  ul.lista li:last-child { border-bottom: 0; }
+  .grande { flex: 1; min-width: 0; }
+  .grande b { display: block; word-break: break-word; font-weight: 500; }
+  .grande small { color: var(--suave); }
+  .monto { font-weight: 600; white-space: nowrap; }
+  .vacio { color: var(--suave); padding: 12px 0; }
+  .nueva-cat { display: flex; gap: 8px; margin-top: 14px; }
+  dialog { border: 1px solid var(--linea); border-radius: 10px; background: var(--papel); color: var(--tinta); width: min(92vw, 380px); padding: 20px; }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  @media (max-width: 760px) {
+    .resumen, .principal { grid-template-columns: 1fr; }
+    header { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ACCESO -->
+<section id="acceso" hidden>
+  <div class="tarjeta">
+    <h1 id="acc-titulo">Mis gastos</h1>
+    <p class="sub" id="acc-sub">Ingresá a tu cuenta.</p>
+    <form id="form-acceso" novalidate>
+      <div class="campo" data-reg hidden><label for="a-nombre">Nombre</label><input id="a-nombre" maxlength="100" autocomplete="name"></div>
+      <div class="campo" data-reg hidden><label for="a-dni">DNI</label><input id="a-dni" maxlength="20" inputmode="numeric"></div>
+      <div class="campo"><label for="a-email" id="l-email">Email</label><input id="a-email" type="email" maxlength="150" autocomplete="username"></div>
+      <div class="campo"><label for="a-pass">Contraseña</label><input id="a-pass" type="password" maxlength="128" autocomplete="current-password"></div>
+      <p class="msg" id="acc-msg" role="status"></p>
+      <button class="primario" type="submit" id="acc-boton" style="width:100%">Ingresar</button>
+    </form>
+    <p class="cambiar"><button type="button" id="acc-cambiar">¿No tenés cuenta? Crear cuenta</button></p>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header>
+    <h1>Mis gastos</h1>
+    <div><span id="usuario"></span><button type="button" id="salir">Cerrar sesión</button></div>
+  </header>
+
+  <div class="contenedor">
+    <p class="msg" id="msg" role="status"></p>
+
+    <section class="resumen">
+      <div class="tarjeta">
+        <h2>Total</h2>
+        <p class="total num" id="total">$ 0,00</p>
+        <p class="total-sub" id="total-sub"></p>
+        <div class="filtros">
+          <div><label for="f-cat">Categoría</label><select id="f-cat"></select></div>
+          <div><label for="f-mes">Mes</label><input type="month" id="f-mes"></div>
+        </div>
+      </div>
+      <div class="tarjeta">
+        <h2>Por categoría</h2>
+        <div id="barras"></div>
+      </div>
+    </section>
+
+    <section class="principal">
+      <div class="tarjeta">
+        <h2>Nuevo gasto</h2>
+        <form id="form-gasto" novalidate>
+          <div class="fila-form">
+            <div class="campo"><label for="g-monto">Monto</label><input id="g-monto" type="number" step="0.01" min="0" inputmode="decimal"></div>
+            <div class="campo"><label for="g-cat">Categoría</label><select id="g-cat"></select></div>
+          </div>
+          <div class="campo"><label for="g-desc">Descripción (opcional)</label><input id="g-desc" maxlength="100"></div>
+          <button class="primario" type="submit">Agregar gasto</button>
+        </form>
+        <h2 style="margin-top:28px">Gastos</h2>
+        <ul class="lista" id="gastos"></ul>
+      </div>
+
+      <div class="tarjeta">
+        <h2>Categorías</h2>
+        <ul class="lista" id="categorias"></ul>
+        <form class="nueva-cat" id="form-cat">
+          <input id="c-nombre" maxlength="100" placeholder="Nueva categoría" aria-label="Nueva categoría">
+          <button class="primario" type="submit">Crear</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Diálogo de edición -->
+<dialog id="dlg">
+  <form method="dialog" id="dlg-form">
+    <h2 id="dlg-titulo"></h2>
+    <div id="dlg-campos"></div>
+    <div class="botones">
+      <button type="button" id="dlg-cancelar">Cancelar</button>
+      <button class="primario" type="submit">Guardar cambios</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  // Si abrís la página desde FastAPI (puerto 8000) usa el mismo origen; si no, apunta a localhost:8000
+  const API = location.port === "8000" ? "" : "http://localhost:8000";
+  const $ = (id) => document.getElementById(id);
+  const peso = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
+
+  let token = sessionStorage.getItem("token");
+  let categorias = [], gastos = [];
+  let modoRegistro = false;
+
+  /* ---------- utilidades ---------- */
+  function mensaje(el, texto, error = false) { el.textContent = texto; el.classList.toggle("error", error); }
+
+  function textoError(data, status) {
+    if (data && Array.isArray(data.detail)) return data.detail.map(d => (d.loc || []).slice(1).join(".") + ": " + d.msg).join(" · ");
+    if (data && typeof data.detail === "string") return data.detail;
+    return "Error " + status;
+  }
+
+  async function api(ruta, { metodo = "GET", json, form } = {}) {
+    const headers = {};
+    if (token) headers.Authorization = "Bearer " + token;
+    let body;
+    if (json !== undefined) { headers["Content-Type"] = "application/json"; body = JSON.stringify(json); }
+    if (form) { body = new URLSearchParams(form); }
+    let res;
+    try { res = await fetch(API + ruta, { method: metodo, headers, body }); }
+    catch { throw new Error("No se pudo conectar con el servidor. ¿Está corriendo uvicorn?"); }
+    if (res.status === 401 && token) { cerrarSesion(); throw new Error("Tu sesión venció. Ingresá de nuevo."); }
+    const data = res.status === 204 ? null : await res.json().catch(() => null);
+    if (!res.ok) throw new Error(textoError(data, res.status));
+    return data;
+  }
+
+  const nombreCat = (id) => (categorias.find(c => c.categoria_id === id) || {}).nombre || "Sin categoría";
+
+  /* ---------- acceso ---------- */
+  function vistaAcceso() {
+    $("app").hidden = true; $("acceso").hidden = false;
+    document.querySelectorAll("[data-reg]").forEach(e => e.hidden = !modoRegistro);
+    $("acc-sub").textContent = modoRegistro ? "Creá tu cuenta." : "Ingresá a tu cuenta.";
+    $("acc-boton").textContent = modoRegistro ? "Crear cuenta" : "Ingresar";
+    $("acc-cambiar").textContent = modoRegistro ? "¿Ya tenés cuenta? Ingresar" : "¿No tenés cuenta? Crear cuenta";
+    $("a-pass").autocomplete = modoRegistro ? "new-password" : "current-password";
+    mensaje($("acc-msg"), "");
+  }
+
+  $("acc-cambiar").onclick = () => { modoRegistro = !modoRegistro; vistaAcceso(); };
+
+  async function iniciarSesion(email, pass) {
+    const r = await api("/auth/login", { metodo: "POST", form: { username: email, password: pass } });
+    token = r.access_token;
+    sessionStorage.setItem("token", token);
+  }
+
+  $("form-acceso").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("a-email").value.trim(), pass = $("a-pass").value;
+    if (!email || !pass) return mensaje($("acc-msg"), "Completá email y contraseña.", true);
+    try {
+      mensaje($("acc-msg"), "Un momento...");
+      if (modoRegistro) {
+        await api("/usuarios", { metodo: "POST", json: {
+          nombre: $("a-nombre").value.trim(), dni: $("a-dni").value.trim(), email, "contraseña": pass } });
+      }
+      await iniciarSesion(email, pass);
+      await entrar();
+    } catch (err) { mensaje($("acc-msg"), err.message, true); }
+  });
+
+  function cerrarSesion() {
+    token = null; sessionStorage.removeItem("token");
+    categorias = []; gastos = [];
+    vistaAcceso();
+  }
+  $("salir").onclick = cerrarSesion;
+
+  async function entrar() {
+    $("acceso").hidden = true; $("app").hidden = false;
+    try {
+      const u = await api("/usuarios/me");
+      $("usuario").textContent = u.nombre;
+      await cargarTodo();
+    } catch (err) { mensaje($("msg"), err.message, true); }
+  }
+
+  /* ---------- datos ---------- */
+  async function cargarTodo() {
+    // Tu backend pagina con limit=5 por defecto: pido bastantes para traer todo
+    [categorias, gastos] = await Promise.all([
+      api("/categorias?skip=0&limit=1000"),
+      api("/gastos?skip=0&limit=1000"),
+    ]);
+    dibujar();
+  }
+
+  function gastosFiltrados() {
+    const cat = $("f-cat").value, mes = $("f-mes").value;
+    return gastos.filter(g =>
+      (!cat || String(g.categoria_id) === cat) &&
+      (!mes || g.fecha.slice(0, 7) === mes));
+  }
+
+  function llenarSelects() {
+    const f = $("f-cat"), g = $("g-cat");
+    const fPrev = f.value, gPrev = g.value;
+    f.innerHTML = '<option value="">Todas</option>' + categorias.map(c => `<option value="${c.categoria_id}">${esc(c.nombre)}</option>`).join("");
+    g.innerHTML = categorias.length
+      ? categorias.map(c => `<option value="${c.categoria_id}">${esc(c.nombre)}</option>`).join("")
+      : '<option value="">Primero creá una categoría</option>';
+    f.value = fPrev; if (gPrev) g.value = gPrev;
+  }
+
+  function esc(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
+
+  function dibujar() {
+    llenarSelects();
+    const lista = gastosFiltrados();
+    const total = lista.reduce((s, g) => s + g.monto, 0);
+    $("total").textContent = peso.format(total);
+    $("total-sub").textContent = lista.length + (lista.length === 1 ? " gasto" : " gastos");
+
+    // barras por categoría
+    const por = {};
+    lista.forEach(g => por[g.categoria_id] = (por[g.categoria_id] || 0) + g.monto);
+    const filas = Object.entries(por).sort((a, b) => b[1] - a[1]);
+    $("barras").innerHTML = filas.length ? filas.map(([id, m]) => `
+      <div class="barra-fila">
+        <div class="txt"><span>${esc(nombreCat(+id))}</span><span class="num">${peso.format(m)}</span></div>
+        <div class="pista"><i style="width:${total ? (m / total * 100).toFixed(1) : 0}%"></i></div>
+      </div>`).join("") : '<p class="vacio">Todavía no hay gastos para mostrar.</p>';
+
+    // lista de gastos
+    const orden = [...lista].sort((a, b) => b.fecha.localeCompare(a.fecha));
+    $("gastos").innerHTML = orden.length ? orden.map(g => `
+      <li>
+        <div class="grande"><b>${esc(g.descripcion || "Sin descripción")}</b>
+          <small>${esc(nombreCat(g.categoria_id))} · ${new Date(g.fecha).toLocaleDateString("es-AR")}</small></div>
+        <span class="monto num">${peso.format(g.monto)}</span>
+        <button class="texto" data-edit-gasto="${g.gasto_id}">Editar</button>
+        <button class="texto peligro" data-del-gasto="${g.gasto_id}">Borrar</button>
+      </li>`).join("") : '<li class="vacio">No hay gastos. Agregá el primero arriba.</li>';
+
+    // lista de categorías
+    $("categorias").innerHTML = categorias.length ? categorias.map(c => `
+      <li>
+        <div class="grande"><b>${esc(c.nombre)}</b></div>
+        <button class="texto" data-edit-cat="${c.categoria_id}">Renombrar</button>
+        <button class="texto peligro" data-del-cat="${c.categoria_id}">Borrar</button>
+      </li>`).join("") : '<li class="vacio">No hay categorías. Creá una para empezar.</li>';
+  }
+
+  $("f-cat").onchange = dibujar;
+  $("f-mes").onchange = dibujar;
+
+  /* ---------- acciones ---------- */
+  async function accion(fn, okMsg) {
+    try { await fn(); await cargarTodo(); mensaje($("msg"), okMsg || ""); }
+    catch (err) { mensaje($("msg"), err.message, true); }
+  }
+
+  $("form-gasto").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const monto = parseFloat($("g-monto").value), cat = parseInt($("g-cat").value);
+    if (isNaN(monto) || monto < 0) return mensaje($("msg"), "Ingresá un monto válido.", true);
+    if (!cat) return mensaje($("msg"), "Elegí una categoría (creá una si no hay).", true);
+    accion(async () => {
+      await api("/gastos", { metodo: "POST", json: { monto, descripcion: $("g-desc").value.trim() || null, categoria_id: cat } });
+      $("g-monto").value = ""; $("g-desc").value = "";
+    }, "Gasto agregado.");
+  });
+
+  $("form-cat").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nombre = $("c-nombre").value.trim();
+    if (!nombre) return mensaje($("msg"), "Escribí un nombre para la categoría.", true);
+    accion(async () => { await api("/categorias", { metodo: "POST", json: { nombre } }); $("c-nombre").value = ""; }, "Categoría creada.");
+  });
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset;
+    if (d.delGasto && confirm("¿Borrar este gasto?")) accion(() => api("/gastos/" + d.delGasto, { metodo: "DELETE" }), "Gasto borrado.");
+    if (d.delCat && confirm("¿Borrar esta categoría?")) accion(() => api("/categorias/" + d.delCat, { metodo: "DELETE" }), "Categoría borrada.");
+    if (d.editGasto) editarGasto(gastos.find(g => g.gasto_id == d.editGasto));
+    if (d.editCat) editarCat(categorias.find(c => c.categoria_id == d.editCat));
+  });
+
+  /* ---------- diálogo de edición ---------- */
+  const dlg = $("dlg");
+  let alGuardar = null;
+  function abrirDialogo(titulo, camposHtml, guardar) {
+    $("dlg-titulo").textContent = titulo; $("dlg-campos").innerHTML = camposHtml;
+    alGuardar = guardar; dlg.showModal();
+  }
+  $("dlg-cancelar").onclick = () => dlg.close();
+  $("dlg-form").addEventListener("submit", (e) => { e.preventDefault(); const f = alGuardar; dlg.close(); f && f(); });
+
+  function editarGasto(g) {
+    abrirDialogo("Editar gasto", `
+      <div class="campo"><label for="e-monto">Monto</label><input id="e-monto" type="number" step="0.01" min="0" value="${g.monto}"></div>
+      <div class="campo"><label for="e-desc">Descripción</label><input id="e-desc" maxlength="100" value="${esc(g.descripcion || "").replace(/"/g, "&quot;")}"></div>`,
+      () => {
+        const monto = parseFloat($("e-monto").value);
+        if (isNaN(monto) || monto < 0) return mensaje($("msg"), "Monto inválido.", true);
+        accion(() => api("/gastos/" + g.gasto_id, { metodo: "PUT", json: { monto, descripcion: $("e-desc").value.trim() || null } }), "Gasto actualizado.");
+      });
+  }
+
+  function editarCat(c) {
+    abrirDialogo("Renombrar categoría", `
+      <div class="campo"><label for="e-nom">Nombre</label><input id="e-nom" maxlength="100" value="${esc(c.nombre).replace(/"/g, "&quot;")}"></div>`,
+      () => {
+        const nombre = $("e-nom").value.trim();
+        if (!nombre) return mensaje($("msg"), "El nombre no puede estar vacío.", true);
+        accion(() => api("/categorias/" + c.categoria_id, { metodo: "PUT", json: { nombre } }), "Categoría actualizada.");
+      });
+  }
+
+  /* ---------- inicio ---------- */
+  if (token) entrar(); else vistaAcceso();
+</script>
+</body>
+</html>

@@ -18,10 +18,12 @@ class UsuarioResponse(BaseModel):
 
 
 class CategoriaCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     nombre: str = Field(min_length=1, max_length=100)
 
 
 class CategoriaUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     nombre: str | None = Field(default=None, min_length=1, max_length=100)
 
 
@@ -35,7 +37,7 @@ class CategoriaResponse(BaseModel):
 class GastoCreate(BaseModel):
     monto: float = Field(ge=0, lt=100_000_000, allow_inf_nan=False)
     descripcion: str | None = Field(default=None, max_length=100)
-    categoria_id: int
+    categoria_id: int = Field(ge=1)
 
 
 class GastoUpdate(BaseModel):
@@ -50,4 +52,13 @@ class GastoResponse(BaseModel):
     monto: float
     descripcion: str | None = None
     fecha: datetime
-    categoria_id: int
+    categoria_id: int 
+
+
+
+
+#DEFINICION model_config = ConfigDict(from_attributes=True)
+"""
+"Cuando te pase un objeto que no es un diccionario (por ejemplo un objeto SQLAlchemy Usuario), 
+no busques usuario["nombre"], buscá usuario.nombre."
+"""
