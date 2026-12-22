@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status,Query
 from sqlalchemy.orm import Session
 from APP.database import get_db
 from APP.modelos.gasto import Gasto
@@ -7,10 +7,16 @@ from APP.modelos.categoria import Categoria
 from APP.modelos.usuarios import Usuario
 from APP.schemas import GastoCreate, GastoResponse, GastoUpdate
 from APP.routers.auth import get_current_user
+from datetime import datetime
 
 
 router = APIRouter()
 
+def escapar_like(texto: str) -> str:
+    texto = texto.replace("\\", "\\\\")
+    texto = texto.replace("%", "\\%")
+    texto = texto.replace("_", "\\_")
+    return texto
 
 @router.post("/gastos", response_model=GastoResponse, status_code=status.HTTP_201_CREATED)
 async def crear_gasto(gasto: GastoCreate, db: Annotated[Session, Depends(get_db)], current_user: Annotated[Usuario, Depends(get_current_user)]):
@@ -25,8 +31,21 @@ async def crear_gasto(gasto: GastoCreate, db: Annotated[Session, Depends(get_db)
 
 
 @router.get("/gastos", response_model=list[GastoResponse], status_code=status.HTTP_200_OK)
-async def obtener_gastos(db: Annotated[Session, Depends(get_db)], current_user: Annotated[Usuario, Depends(get_current_user)], skip: int = 0, limit: int = 5):
-    return db.query(Gasto).filter(Gasto.usuario_id == current_user.usuario_id).offset(skip).limit(limit).all()
+async def obtener_gastos(db: Annotated[Session, Depends(get_db)], current_user: Annotated[Usuario, Depends(get_current_user)], skip: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1,le=100)] = 20,categoria_id: Annotated[int | None, Query(ge=1)] = None,
+    desde: datetime | None = None,
+    hasta: datetime | None = None,buscar:Annotated[str | None, Query(min_length=1, max_length=100)] = None):
+    query= db.query(Gasto).filter(Gasto.usuario_id == current_user.usuario_id)
+    if categoria_id is not None:
+        query = query.filter(Gasto.categoria_id == categoria_id)
+    if desde is not None:
+        query = query.filter(Gasto.fecha >= desde)
+    if hasta is not None:
+        query = query.filter(Gasto.fecha < hasta)
+    if buscar is not None:
+        query = query.filter(Gasto.descripcion.ilike(f"%{escapar_like(buscar)}%", escape='\\'))
+    return query.order_by(Gasto.fecha.desc(),Gasto.gasto_id.desc()).offset(skip).limit(limit).all()
+        
+        
 
 
 @router.get("/gastos/{gasto_id}", response_model=GastoResponse, status_code=status.HTTP_200_OK)

@@ -259,7 +259,7 @@
     // Tu backend pagina con limit=5 por defecto: pido bastantes para traer todo
     [categorias, gastos] = await Promise.all([
       api("/categorias?skip=0&limit=1000"),
-      api("/gastos?skip=0&limit=1000"),
+      api("/gastos?skip=0&limit=100"),
     ]);
     dibujar();
   }
