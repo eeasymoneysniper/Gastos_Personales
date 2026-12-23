@@ -256,11 +256,14 @@
 
   /* ---------- datos ---------- */
   async function cargarTodo() {
-    // Tu backend pagina con limit=5 por defecto: pido bastantes para traer todo
+    // El backend pagina con limit=20 por defecto y máximo 100: pido el máximo
     [categorias, gastos] = await Promise.all([
       api("/categorias?skip=0&limit=1000"),
       api("/gastos?skip=0&limit=100"),
     ]);
+    // El API manda monto como string decimal exacto ("10.50");
+    // para sumar/mostrar en la UI lo convertimos a número.
+    gastos = gastos.map(g => ({ ...g, monto: Number(g.monto) }));
     dibujar();
   }
 
