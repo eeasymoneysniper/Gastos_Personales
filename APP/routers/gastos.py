@@ -8,7 +8,7 @@ from APP.modelos.usuarios import Usuario
 from APP.schemas import GastoCreate, GastoResponse, GastoUpdate
 from APP.routers.auth import get_current_user
 from datetime import datetime
-
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 router = APIRouter()
 
@@ -23,10 +23,19 @@ async def crear_gasto(gasto: GastoCreate, db: Annotated[Session, Depends(get_db)
     categoria = db.query(Categoria).filter(Categoria.categoria_id == gasto.categoria_id, Categoria.usuario_id == current_user.usuario_id).first()
     if not categoria:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Categoria no encontrada")
+    
     nuevo_gasto = Gasto(usuario_id=current_user.usuario_id, monto=gasto.monto, descripcion=gasto.descripcion, categoria_id=gasto.categoria_id)
-    db.add(nuevo_gasto)
-    db.commit()
-    db.refresh(nuevo_gasto)
+    try:
+        db.add(nuevo_gasto)
+        db.commit()
+        db.refresh(nuevo_gasto)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Error de integridad al crear el gasto")
+    
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Error al crear el gasto")
     return nuevo_gasto
 
 
@@ -60,12 +69,20 @@ async def actualizar_gasto(gasto_id: int, gasto: GastoUpdate, db: Annotated[Sess
     gasto_existente = db.query(Gasto).filter(Gasto.gasto_id == gasto_id, Gasto.usuario_id == current_user.usuario_id).first()
     if not gasto_existente:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Gasto no encontrado")
-    if gasto.monto is not None:
-        gasto_existente.monto = gasto.monto
-    if gasto.descripcion is not None:
-        gasto_existente.descripcion = gasto.descripcion
-    db.commit()
-    db.refresh(gasto_existente)
+    
+    try:
+        if gasto.monto is not None:
+            gasto_existente.monto = gasto.monto
+        if gasto.descripcion is not None:
+            gasto_existente.descripcion = gasto.descripcion
+        db.commit()
+        db.refresh(gasto_existente)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Error de integridad al actualizar el gasto")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Error al actualizar el gasto")
     return gasto_existente
 
 @router.delete("/gastos/{gasto_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -73,5 +90,13 @@ async def eliminar_gasto(gasto_id: int, db: Annotated[Session, Depends(get_db)],
     gasto = db.query(Gasto).filter(Gasto.gasto_id == gasto_id, Gasto.usuario_id == current_user.usuario_id).first()
     if not gasto:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Gasto no encontrado")
-    db.delete(gasto)
-    db.commit()
+    
+    try:
+        db.delete(gasto)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Error de integridad al eliminar el gasto")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Error al eliminar el gasto")
