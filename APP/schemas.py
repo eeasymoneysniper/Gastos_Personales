@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -35,13 +36,13 @@ class CategoriaResponse(BaseModel):
 
 
 class GastoCreate(BaseModel):
-    monto: float = Field(ge=0, lt=100_000_000, allow_inf_nan=False)
+    monto: Decimal = Field(ge=0, lt=100_000_000, max_digits=10, decimal_places=2, allow_inf_nan=False)
     descripcion: str | None = Field(default=None, max_length=100)
     categoria_id: int = Field(ge=1)
 
 
 class GastoUpdate(BaseModel):
-    monto: float | None = Field(default=None, ge=0, lt=100_000_000, allow_inf_nan=False)
+    monto: Decimal | None = Field(default=None, ge=0, lt=100_000_000, max_digits=10, decimal_places=2, allow_inf_nan=False)
     descripcion: str | None = Field(default=None, max_length=100)
 
 
@@ -49,7 +50,7 @@ class GastoResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     gasto_id: int
-    monto: float
+    monto: Decimal
     descripcion: str | None = None
     fecha: datetime
     categoria_id: int 
